@@ -358,3 +358,29 @@ Field baru: `maps_embed` (text, nullable, maks 2000) di `branches`. Isinya **URL
 - Rekomendasi landing: render `<iframe src="{maps_embed}" loading="lazy" ...>`; jika `null`, sembunyikan peta cabang atau fallback ke `contact.maps_embed` dari `/settings`.
 
 Tugas portal: tambah input "Google Maps Embed URL" di dialog cabang (textarea/URL).
+
+---
+
+## 17. Halaman redirect
+
+Halaman yang isinya hanya mengarahkan ke URL eksternal (contoh: "Jadwal Bis" -> aplikasi crew). Tidak punya section/konten.
+
+Field baru di `pages`:
+
+- `is_redirect` (boolean, default false)
+- `redirect_url` (string, nullable, maks 2048, hanya `http/https`)
+
+Aturan:
+
+- `is_redirect=true` wajib mengirim `redirect_url` (absolute URL). URL relatif ditolak 422.
+- `is_redirect=false` -> `redirect_url` otomatis di-null-kan.
+- Halaman redirect tidak boleh punya section: `POST /admin/pages/{id}/sections` dan update section -> 422.
+- `GET /api/v1/pages` (dipakai nav/footer) dan `GET /api/v1/pages/{slug}` mengembalikan `is_redirect` + `redirect_url`.
+
+Tugas portal: tambah toggle "Halaman redirect" + input URL; sembunyikan editor section saat aktif.
+
+Tugas landing:
+
+1. Di route `/[slug]`, jika `page.is_redirect` -> `redirect(page.redirect_url)` sebelum render.
+2. Nav/footer: item redirect boleh langsung memakai `href = redirect_url` (opsional; kalau tetap `/{slug}` juga jalan lewat langkah 1).
+3. Sitemap: exclude halaman `is_redirect`.

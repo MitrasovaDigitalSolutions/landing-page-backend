@@ -35,14 +35,19 @@ class AdminPageController extends Controller
             'meta_title' => ['nullable', 'string', 'max:200'],
             'meta_desc' => ['nullable', 'string', 'max:300'],
             'is_active' => ['boolean'],
+            'is_redirect' => ['boolean'],
+            'redirect_url' => ['nullable', 'required_if_accepted:is_redirect', 'url:http,https', 'max:2048'],
         ]);
 
         $slug = !empty($validated['slug']) ? Str::slug($validated['slug']) : Str::slug($validated['title']);
+        $isRedirect = (bool) ($validated['is_redirect'] ?? false);
 
         $page = Page::create([
             'site_id' => $site->id,
             'title' => $validated['title'],
             'slug' => $slug,
+            'is_redirect' => $isRedirect,
+            'redirect_url' => $isRedirect ? $validated['redirect_url'] : null,
             'meta_title' => $validated['meta_title'] ?? null,
             'meta_desc' => $validated['meta_desc'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
@@ -77,11 +82,21 @@ class AdminPageController extends Controller
             'meta_title' => ['nullable', 'string', 'max:200'],
             'meta_desc' => ['nullable', 'string', 'max:300'],
             'is_active' => ['boolean'],
+            'is_redirect' => ['boolean'],
+            'redirect_url' => ['nullable', 'required_if_accepted:is_redirect', 'url:http,https', 'max:2048'],
         ]);
 
         if (isset($validated['slug'])) {
             $validated['slug'] = Str::slug($validated['slug']);
         }
+
+        $isRedirect = array_key_exists('is_redirect', $validated)
+            ? (bool) $validated['is_redirect']
+            : $page->is_redirect;
+
+        $validated['redirect_url'] = $isRedirect
+            ? ($validated['redirect_url'] ?? $page->redirect_url)
+            : null;
 
         $page->update($validated);
 
@@ -108,6 +123,13 @@ class AdminPageController extends Controller
     {
         $site = app('current_site');
         $page = Page::where('site_id', $site->id)->findOrFail($pageId);
+
+        if ($page->is_redirect) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Halaman redirect tidak boleh memiliki section.',
+            ], 422);
+        }
 
         $validated = $request->validate([
             'key' => ['required', 'string', 'max:50'],
@@ -150,7 +172,16 @@ class AdminPageController extends Controller
     public function updateSection(Request $request, int $sectionId): JsonResponse
     {
         $site = app('current_site');
-        $section = PageSection::whereHas('page', fn ($q) => $q->where('site_id', $site->id))->findOrFail($sectionId);
+        $section = PageSection::with('page')
+            ->whereHas('page', fn ($q) => $q->where('site_id', $site->id))
+            ->findOrFail($sectionId);
+
+        if ($section->page?->is_redirect) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Halaman redirect tidak boleh memiliki section.',
+            ], 422);
+        }
 
         $validated = $request->validate([
             'key' => ['sometimes', 'required', 'string', 'max:50'],

@@ -14,6 +14,8 @@ class Page extends Model
     protected $fillable = [
         'site_id',
         'slug',
+        'is_redirect',
+        'redirect_url',
         'title',
         'meta_title',
         'meta_desc',
@@ -21,6 +23,7 @@ class Page extends Model
     ];
 
     protected $casts = [
+        'is_redirect' => 'boolean',
         'is_active' => 'boolean',
     ];
 

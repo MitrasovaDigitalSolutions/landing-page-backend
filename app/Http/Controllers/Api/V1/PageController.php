@@ -13,7 +13,7 @@ class PageController extends Controller
         $pages = Page::forSite()
             ->where('is_active', true)
             ->orderBy('id')
-            ->get(['id', 'slug', 'title', 'meta_title', 'meta_desc']);
+            ->get(['id', 'slug', 'title', 'meta_title', 'meta_desc', 'is_redirect', 'redirect_url']);
 
         return response()->json([
             'success' => true,

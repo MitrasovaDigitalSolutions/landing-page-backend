@@ -6147,6 +6147,18 @@
                         "type": "string",
                         "example": "home"
                     },
+                    "is_redirect": {
+                        "type": "boolean",
+                        "example": false,
+                        "description": "True = halaman hanya redirect ke redirect_url (tanpa section)."
+                    },
+                    "redirect_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true,
+                        "example": "https://crew.kspmitrasejatipersada.biz.id",
+                        "description": "Hanya terisi bila is_redirect=true. Frontend wajib redirect ke URL ini."
+                    },
                     "title": {
                         "type": "string",
                         "example": "Beranda"
@@ -7265,6 +7277,19 @@
                         "type": "string",
                         "maxLength": 50,
                         "example": "about"
+                    },
+                    "is_redirect": {
+                        "type": "boolean",
+                        "example": false,
+                        "description": "True = halaman hanya redirect ke redirect_url (tanpa section)."
+                    },
+                    "redirect_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true,
+                        "maxLength": 2048,
+                        "example": "https://crew.kspmitrasejatipersada.biz.id",
+                        "description": "Wajib bila is_redirect=true; hanya http/https."
                     },
                     "meta_title": {
                         "type": "string",
