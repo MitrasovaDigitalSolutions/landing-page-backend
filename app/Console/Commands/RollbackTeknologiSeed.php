@@ -71,6 +71,24 @@ class RollbackTeknologiSeed extends Command
             ['value' => 'Mitrasova Digital Solutions']
         );
 
+        SiteSetting::updateOrCreate(
+            ['site_id' => $site->id, 'group' => 'services', 'key' => 'layout'],
+            ['value' => 'accordion']
+        );
+
+        SiteSetting::updateOrCreate(
+            ['site_id' => $site->id, 'group' => 'modules', 'key' => 'is_active'],
+            ['value' => [
+                'services' => true,
+                'portfolios' => true,
+                'business_units' => true,
+                'branches' => true,
+                'careers' => true,
+                'news' => true,
+                'contact' => true,
+            ]]
+        );
+
         $home = Page::where('site_id', $site->id)->where('slug', 'home')->first();
 
         if ($home) {

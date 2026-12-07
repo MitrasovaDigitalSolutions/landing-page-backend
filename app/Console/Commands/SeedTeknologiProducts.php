@@ -43,6 +43,24 @@ class SeedTeknologiProducts extends Command
             ['value' => 'Mitra Sejati Digital Solutions']
         );
 
+        SiteSetting::updateOrCreate(
+            ['site_id' => $site->id, 'group' => 'services', 'key' => 'layout'],
+            ['value' => 'carousel']
+        );
+
+        SiteSetting::updateOrCreate(
+            ['site_id' => $site->id, 'group' => 'modules', 'key' => 'is_active'],
+            ['value' => [
+                'services' => true,
+                'portfolios' => false,
+                'business_units' => false,
+                'branches' => false,
+                'careers' => false,
+                'news' => false,
+                'contact' => true,
+            ]]
+        );
+
         $this->removeLegacyDummyContent($site);
         $this->removeEmptyLegacyTypes($site);
 
@@ -126,7 +144,7 @@ class SeedTeknologiProducts extends Command
             [
                 'service_type_id' => $type->id,
                 'name' => 'Landing Page',
-                'short_desc' => 'Landing page profesional untuk profil bisnis, kampanye, dan katalog produk.',
+                'short_desc' => 'Landing page profesional untuk profil bisnis, kampanye, dan katalog produk. Harga menyesuaikan kebutuhan — hubungi admin.',
                 'body' => "Landing page dirancang untuk memperkenalkan bisnis, mempromosikan layanan, dan menangkap leads.\n"
                     . "Lingkup menyesuaikan kebutuhan: desain custom, responsif, SEO dasar, dan integrasi konten.\n"
                     . "Hubungi admin untuk penawaran dan estimasi pengerjaan.",
@@ -165,9 +183,9 @@ class SeedTeknologiProducts extends Command
         PageSection::updateOrCreate(
             ['page_id' => $page->id, 'key' => 'hero'],
             [
-                'title' => 'Kasir Cepat. Stok Akurat. Bisnis Lebih Tenang.',
-                'subtitle' => 'Mitra POS oleh Mitra Sejati Digital Solutions',
-                'body' => 'Satu sistem untuk transaksi, inventori, dan laporan — dirancang untuk ritel dan F&B yang ingin tumbuh tanpa ribet.',
+                'title' => 'Solusi Digital untuk Bisnis yang Bertumbuh',
+                'subtitle' => 'Mitra Sejati Digital Solutions',
+                'body' => 'Mitra POS, landing page, dan sistem pendukung operasional — dibangun untuk dipakai sehari-hari, bukan sekadar dipamerkan.',
                 'payload' => [
                     'cta_primary' => ['text' => 'Lihat Produk', 'url' => '/produk'],
                     'cta_secondary' => ['text' => 'Konsultasi Gratis', 'url' => 'https://wa.me/6281234567803'],
@@ -183,15 +201,7 @@ class SeedTeknologiProducts extends Command
             [
                 'title' => 'Dibangun oleh Praktisi, Dipakai Setiap Hari',
                 'subtitle' => 'Tentang Mitra Sejati Digital Solutions',
-                'body' => 'Kami bagian dari ekosistem Mitra Sejati yang sehari-hari menjalankan ritel, logistik, dan jasa. Karena itu Mitra POS dibuat untuk masalah nyata di lapangan: kasir yang cepat, stok yang jujur, dan laporan yang bisa langsung dipakai mengambil keputusan.',
-                'payload' => [
-                    'stats' => [
-                        ['label' => 'Modul Add-on', 'value' => '11'],
-                        ['label' => 'Paket Bisnis', 'value' => '4'],
-                        ['label' => 'Pilihan Cloud', 'value' => '2'],
-                        ['label' => 'Backup Data', 'value' => 'Harian'],
-                    ],
-                ],
+                'body' => 'Kami bagian dari ekosistem Mitra Sejati. Pengalaman operasional grup kami ubah menjadi produk digital — dari POS sampai landing page — yang dirancang untuk masalah nyata di lapangan, bukan sekadar tampilan.',
                 'image_path' => $aboutImage,
                 'order' => 2,
                 'is_active' => true,
@@ -281,11 +291,10 @@ class SeedTeknologiProducts extends Command
         PageSection::updateOrCreate(
             ['page_id' => $page->id, 'key' => 'sejarah'],
             [
-                'title' => 'Dari Kebutuhan Sendiri ke Solusi Bersama',
-                'body' => "Mitra Sejati Digital Solutions tumbuh dari kebutuhan operasional unit bisnis Mitra Sejati: mencatat transaksi, mengontrol stok, dan membaca laporan tanpa menambah kerumitan.\n"
-                    . "Dari pengalaman itu kami membangun Mitra POS — sistem yang lahir dari lapangan, bukan dari teori. Pendekatan yang sama kami pakai untuk membangun landing page dan aplikasi bisnis: praktis, cepat dipakai, dan mudah dirawat.",
+                'title' => 'Sejarah',
+                'body' => null,
                 'order' => 1,
-                'is_active' => true,
+                'is_active' => false,
             ]
         );
 

@@ -48,10 +48,11 @@ class TeknologiProductsTest extends TestCase
 
         $landing = Service::where('site_id', $site->id)->where('slug', 'landing-page')->firstOrFail();
         $this->assertNull($landing->price);
-        $this->assertSame('Landing Page', $landing->name);
+        $this->assertStringContainsString('hubungi admin', $landing->short_desc);
 
         $home = Page::where('site_id', $site->id)->where('slug', 'home')->firstOrFail();
         $hero = $home->sections()->where('key', 'hero')->firstOrFail();
+        $this->assertSame('Solusi Digital untuk Bisnis yang Bertumbuh', $hero->title);
         $this->assertSame('banners/teknologi-hero.jpg', $hero->image_path);
         Storage::disk('public')->assertExists($hero->image_path);
         $this->assertTrue($home->sections()->where('key', 'featured')->exists());
@@ -64,6 +65,17 @@ class TeknologiProductsTest extends TestCase
         foreach (['hero', 'sejarah', 'visi-misi', 'values'] as $key) {
             $this->assertTrue($profil->sections()->where('key', $key)->exists(), "section {$key} missing");
         }
+        $sejarah = $profil->sections()->where('key', 'sejarah')->firstOrFail();
+        $this->assertFalse($sejarah->is_active);
+        $this->assertNull($sejarah->body);
+
+        $this->assertSame('carousel', SiteSetting::where('site_id', $site->id)->where('group', 'services')->where('key', 'layout')->value('value'));
+
+        $modules = SiteSetting::where('site_id', $site->id)->where('group', 'modules')->where('key', 'is_active')->firstOrFail()->value;
+        $this->assertTrue($modules['services']);
+        $this->assertTrue($modules['contact']);
+        $this->assertFalse($modules['careers']);
+        $this->assertFalse($modules['news']);
 
         $this->assertSame(
             'Mitra Sejati Digital Solutions',
