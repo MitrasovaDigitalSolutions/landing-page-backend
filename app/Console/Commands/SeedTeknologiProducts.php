@@ -38,13 +38,14 @@ class SeedTeknologiProducts extends Command
         $site->update(['name' => 'Mitra Sejati Digital Solutions']);
 
         $this->seedSettings($site);
-        $this->fixHomeImages($site);
+        $this->seedHomeContent($site);
         $this->removeLegacyDummyContent($site);
         $this->removeEmptyLegacyTypes($site);
 
         $type = $this->seedType($site);
         $this->seedProduct($site, $type);
         $this->seedProdukPage($site);
+        $this->seedProfilPage($site);
 
         $this->info('Produk Mitra POS siap: 1 tipe, 1 layanan.');
 
@@ -71,24 +72,53 @@ class SeedTeknologiProducts extends Command
         }
     }
 
-    /** Ganti gambar hero/about yang menunjuk file hilang dengan screenshot produk. */
-    private function fixHomeImages(Site $site): void
+    /** Konten beranda (hero + about) dengan foto tech/team open-source. */
+    private function seedHomeContent(Site $site): void
     {
-        $hero = $this->copyAsset('dashboard.png', 'banners/teknologi-hero.png');
-        $about = $this->copyAsset('kasir.png', 'banners/teknologi-about.png');
+        $heroImage = $this->copyAsset('hero-tech.jpg', 'banners/teknologi-hero.jpg');
+        $aboutImage = $this->copyAsset('about-team.jpg', 'banners/teknologi-about.jpg');
 
-        $sections = PageSection::whereHas(
-            'page',
-            fn ($q) => $q->where('site_id', $site->id)->where('slug', 'home')
-        )->whereIn('key', ['hero', 'about'])->get();
+        $page = Page::where('site_id', $site->id)->where('slug', 'home')->first();
 
-        foreach ($sections as $section) {
-            if ($section->image_path && Storage::disk('public')->exists($section->image_path)) {
-                continue;
-            }
-
-            $section->update(['image_path' => $section->key === 'hero' ? $hero : $about]);
+        if (! $page) {
+            return;
         }
+
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'hero'],
+            [
+                'title' => 'Kasir Cepat. Stok Akurat. Bisnis Lebih Tenang.',
+                'subtitle' => 'Mitra POS oleh Mitra Sejati Digital Solutions',
+                'body' => 'Satu sistem untuk transaksi, inventori, dan laporan — dirancang untuk ritel dan F&B yang ingin tumbuh tanpa ribet.',
+                'payload' => [
+                    'cta_primary' => ['text' => 'Lihat Produk', 'url' => '/produk'],
+                    'cta_secondary' => ['text' => 'Konsultasi Gratis', 'url' => 'https://wa.me/6281234567803'],
+                ],
+                'image_path' => $heroImage,
+                'order' => 1,
+                'is_active' => true,
+            ]
+        );
+
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'about'],
+            [
+                'title' => 'Dibangun oleh Praktisi, Dipakai Setiap Hari',
+                'subtitle' => 'Tentang Mitra Sejati Digital Solutions',
+                'body' => 'Kami bagian dari ekosistem Mitra Sejati yang sehari-hari menjalankan ritel, logistik, dan jasa. Karena itu Mitra POS dibuat untuk masalah nyata di lapangan: kasir yang cepat, stok yang jujur, dan laporan yang bisa langsung dipakai mengambil keputusan.',
+                'payload' => [
+                    'stats' => [
+                        ['label' => 'Modul Add-on', 'value' => '11'],
+                        ['label' => 'Paket Bisnis', 'value' => '4'],
+                        ['label' => 'Pilihan Cloud', 'value' => '2'],
+                        ['label' => 'Backup Data', 'value' => 'Harian'],
+                    ],
+                ],
+                'image_path' => $aboutImage,
+                'order' => 2,
+                'is_active' => true,
+            ]
+        );
     }
 
     /**
@@ -104,7 +134,8 @@ class SeedTeknologiProducts extends Command
     }
 
     /** Hapus 2 tipe dummy bawaan seeder hanya bila kosong (tanpa layanan). */
-    private function removeEmptyLegacyTypes(Site $site): void    {
+    private function removeEmptyLegacyTypes(Site $site): void
+    {
         $legacy = ServiceType::where('site_id', $site->id)
             ->whereIn('slug', ['web-mobile-development', 'erp-crm'])
             ->get();
@@ -139,16 +170,17 @@ class SeedTeknologiProducts extends Command
             [
                 'service_type_id' => $type->id,
                 'name' => 'Mitra POS',
-                'short_desc' => 'Sistem POS modular untuk ritel & F&B: kasir cepat, inventori, dan 11 modul add-on.',
-                'body' => "Lisensi pokok mulai Rp 40.000/bulan (bulanan) atau Rp 400.000/tahun.\n"
-                    . "Paket bundle: Ritel Modern Rp 160.000/bln, Kafe & Kuliner Rp 180.000/bln, Multi-Store Rp 300.000/bln, Ultimate Rp 510.000/bln.\n"
-                    . "11 modul add-on mulai Rp 30.000/bln; Cloud VPS mulai Rp 50.000/bln.",
+                'short_desc' => 'Kasir cepat, stok akurat, laporan realtime — satu sistem untuk ritel & F&B yang tumbuh bersama bisnis Anda.',
+                'body' => "Mitra POS menyatukan kasir, inventori, pembelian, dan laporan keuangan dalam satu aplikasi yang ringan dipakai siapa saja di toko.\n"
+                    . "Mulai Rp 40.000/bulan untuk lisensi pokok: transaksi kasir, scan barcode, cetak struk, dan katalog produk realtime sudah termasuk.\n"
+                    . "Butuh lebih? Pilih paket siap pakai: Ritel Modern Rp 160.000/bln, Kafe & Kuliner Rp 180.000/bln, Multi-Store & Cabang Rp 300.000/bln, atau Ultimate (11 modul lengkap) Rp 510.000/bln.\n"
+                    . "Semua paket tersedia skema tahunan dengan hemat 2 bulan. Data tersimpan aman di cloud dengan backup harian otomatis.",
                 'features' => [
-                    'Kasir cepat, scan barcode, cetak struk/nota, katalog produk realtime',
-                    'Inventori dasar, stock opname, dan impor/ekspor data via Excel',
-                    '11 modul add-on: akuntansi, aset, konsinyasi, hutang-piutang, pengeluaran, member, produksi (BOM), pembelian, laporan, multi-cabang',
-                    'Paket siap pakai: Ritel Modern, Kafe & Kuliner, Multi-Store, Ultimate',
-                    'Cloud VPS 2GB / 4GB dengan backup harian otomatis',
+                    'Transaksi cepat: scan barcode, bayar, cetak struk — tanpa antre panjang',
+                    'Stok akurat realtime: tahu barang laku, stok tipis, dan margin tiap produk',
+                    'Laporan siap dibaca: laba kotor/bersih, tren penjualan, dan valuasi stok',
+                    '11 modul modular: akuntansi, hutang-piutang, member, BOM, multi-cabang, dan lainnya',
+                    'Cloud aman: backup harian otomatis, akses 24/7 dari mana saja',
                 ],
                 'price' => 40000,
                 'price_note' => '/bulan (mulai dari)',
@@ -186,6 +218,48 @@ class SeedTeknologiProducts extends Command
             'order' => 0,
             'is_active' => true,
         ]);
+    }
+
+    private function seedProfilPage(Site $site): void
+    {
+        $page = Page::firstOrCreate(
+            ['site_id' => $site->id, 'slug' => 'profil'],
+            [
+                'title' => 'Tentang Kami',
+                'meta_title' => 'Tentang Kami | Mitra Sejati Digital Solutions',
+                'meta_desc' => 'Mitra Sejati Digital Solutions membangun sistem digital yang dipakai bisnis setiap hari.',
+                'is_active' => true,
+            ]
+        );
+
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'hero'],
+            [
+                'title' => 'Teknologi yang Lahir dari Operasional Nyata',
+                'subtitle' => 'Tentang Mitra Sejati Digital Solutions',
+                'body' => 'Kami membangun perangkat digital yang dipakai bisnis setiap hari — dari kasir dan inventori sampai aplikasi custom.',
+                'order' => 0,
+                'is_active' => true,
+            ]
+        );
+
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'about'],
+            [
+                'title' => 'Bukan Sekadar Vendor Software',
+                'subtitle' => 'Bagian dari ekosistem Mitra Sejati',
+                'body' => 'Mitra Sejati Digital Solutions adalah pilar teknologi grup Mitra Sejati. Kami membangun dan merawat sistem yang dipakai unit bisnis sendiri — ritel, logistik, percetakan, hingga jasa — lalu membuka pengalaman itu untuk bisnis lain. Prinsip kami sederhana: sistem harus cepat dipakai, jujur datanya, dan mudah dirawat.',
+                'payload' => [
+                    'stats' => [
+                        ['label' => 'Modul Add-on', 'value' => '11'],
+                        ['label' => 'Unit Bisnis', 'value' => '6'],
+                        ['label' => 'Backup Data', 'value' => 'Harian'],
+                    ],
+                ],
+                'order' => 1,
+                'is_active' => true,
+            ]
+        );
     }
 
     /** Salin aset dari repo ke storage publik (tidak menimpa file yang sudah ada). */

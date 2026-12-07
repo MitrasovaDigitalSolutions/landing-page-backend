@@ -52,6 +52,14 @@ class TeknologiProductsTest extends TestCase
         $page = Page::where('site_id', $site->id)->where('slug', 'produk')->firstOrFail();
         $this->assertTrue($page->sections()->where('key', 'hero')->exists());
 
+        $home = Page::where('site_id', $site->id)->where('slug', 'home')->firstOrFail();
+        $hero = $home->sections()->where('key', 'hero')->firstOrFail();
+        $this->assertSame('banners/teknologi-hero.jpg', $hero->image_path);
+        Storage::disk('public')->assertExists($hero->image_path);
+
+        $profil = Page::where('site_id', $site->id)->where('slug', 'profil')->firstOrFail();
+        $this->assertTrue($profil->sections()->where('key', 'about')->exists());
+
         $this->assertSame($kspServices, Service::where('site_id', $ksp->id)->count());
     }
 
