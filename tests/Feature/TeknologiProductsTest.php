@@ -43,6 +43,9 @@ class TeknologiProductsTest extends TestCase
         $this->assertTrue($product->is_featured);
         $this->assertCount(4, $product->images);
         Storage::disk('public')->assertExists($product->images[0]);
+        $this->assertNotNull($product->pricing_file_path);
+        Storage::disk('public')->assertExists($product->pricing_file_path);
+        $this->assertNotNull($product->pricing_file_url);
 
         $this->assertSame(
             'Mitra Sejati Digital Solutions',

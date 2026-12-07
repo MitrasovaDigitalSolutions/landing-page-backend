@@ -25,6 +25,7 @@ class Service extends Model
         'features',
         'price',
         'price_note',
+        'pricing_file_path',
         'is_featured',
         'is_active',
         'order',
@@ -43,6 +44,7 @@ class Service extends Model
         'icon_url',
         'thumbnail_url',
         'image_urls',
+        'pricing_file_url',
     ];
 
     public function serviceType(): BelongsTo
@@ -75,6 +77,15 @@ class Service extends Model
                 ->map(fn ($path) => str_starts_with($path, 'http') ? $path : url('storage/' . ltrim($path, '/')))
                 ->values()
                 ->all()
+        );
+    }
+
+    protected function pricingFileUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->pricing_file_path
+                ? (str_starts_with($this->pricing_file_path, 'http') ? $this->pricing_file_path : url('storage/' . ltrim($this->pricing_file_path, '/')))
+                : null
         );
     }
 }

@@ -128,6 +128,8 @@ class AdminServiceController extends Controller
             'features' => ['nullable', 'array'],
             'price' => ['nullable', 'integer', 'min:0'],
             'price_note' => ['nullable', 'string', 'max:30'],
+            'pricing_file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'remove_pricing_file' => ['boolean'],
             'is_featured' => ['boolean'],
             'is_active' => ['boolean'],
             'order' => ['integer'],
@@ -153,6 +155,11 @@ class AdminServiceController extends Controller
             ->map(fn ($file) => $file->store("services/{$site->slug}", 'public'))
             ->all();
 
+        $pricingPath = null;
+        if ($request->hasFile('pricing_file')) {
+            $pricingPath = $request->file('pricing_file')->store("services/{$site->slug}/pricing", 'public');
+        }
+
         $service = Service::create([
             'site_id' => $site->id,
             'service_type_id' => $validated['service_type_id'],
@@ -163,6 +170,7 @@ class AdminServiceController extends Controller
             'features' => $validated['features'] ?? null,
             'price' => $validated['price'] ?? null,
             'price_note' => $validated['price_note'] ?? null,
+            'pricing_file_path' => $pricingPath,
             'thumbnail_path' => $thumbnailPath,
             'icon_path' => $iconPath,
             'images' => $images ?: null,
@@ -203,6 +211,8 @@ class AdminServiceController extends Controller
             'features' => ['nullable', 'array'],
             'price' => ['nullable', 'integer', 'min:0'],
             'price_note' => ['nullable', 'string', 'max:30'],
+            'pricing_file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'remove_pricing_file' => ['boolean'],
             'is_featured' => ['boolean'],
             'is_active' => ['boolean'],
             'order' => ['integer'],
@@ -233,6 +243,13 @@ class AdminServiceController extends Controller
         } else {
             unset($validated['images']);
         }
+
+        if ($request->hasFile('pricing_file')) {
+            $validated['pricing_file_path'] = $request->file('pricing_file')->store("services/{$site->slug}/pricing", 'public');
+        } elseif ($request->boolean('remove_pricing_file')) {
+            $validated['pricing_file_path'] = null;
+        }
+        unset($validated['pricing_file'], $validated['remove_pricing_file']);
 
         $service->update($validated);
 

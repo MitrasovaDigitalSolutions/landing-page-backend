@@ -6404,6 +6404,17 @@
                         },
                         "description": "URL absolut dari images."
                     },
+                    "pricing_file_path": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Path file PDF pricing guide (storage)."
+                    },
+                    "pricing_file_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "nullable": true,
+                        "description": "URL absolut PDF pricing guide, siap untuk tombol download."
+                    },
                     "features": {
                         "type": "array",
                         "items": {
@@ -7434,6 +7445,15 @@
                         "nullable": true,
                         "maxLength": 30,
                         "example": "/pcs"
+                    },
+                    "pricing_file": {
+                        "type": "string",
+                        "format": "binary",
+                        "description": "Upload PDF pricing guide (maks 10MB). Menggantikan file lama."
+                    },
+                    "remove_pricing_file": {
+                        "type": "boolean",
+                        "description": "Set true untuk menghapus PDF pricing guide."
                     },
                     "is_featured": {
                         "type": "boolean",
