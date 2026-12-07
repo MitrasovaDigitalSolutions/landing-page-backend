@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Di belakang nginx reverse proxy (network Docker pos-backend)
+        $middleware->trustProxies(at: ['172.18.0.0/16']);
+
         $middleware->alias([
             'tenant' => \App\Http\Middleware\ResolveTenant::class,
             'tenant.auth' => \App\Http\Middleware\AuthorizeTenantAccess::class,
