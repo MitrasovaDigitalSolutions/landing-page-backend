@@ -128,8 +128,8 @@ class AdminServiceController extends Controller
             'features' => ['nullable', 'array'],
             'price' => ['nullable', 'integer', 'min:0'],
             'price_note' => ['nullable', 'string', 'max:30'],
-            'pricing_file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
-            'remove_pricing_file' => ['boolean'],
+            'document' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt', 'max:10240'],
+            'remove_document' => ['boolean'],
             'is_featured' => ['boolean'],
             'is_active' => ['boolean'],
             'order' => ['integer'],
@@ -155,9 +155,9 @@ class AdminServiceController extends Controller
             ->map(fn ($file) => $file->store("services/{$site->slug}", 'public'))
             ->all();
 
-        $pricingPath = null;
-        if ($request->hasFile('pricing_file')) {
-            $pricingPath = $request->file('pricing_file')->store("services/{$site->slug}/pricing", 'public');
+        $documentPath = null;
+        if ($request->hasFile('document')) {
+            $documentPath = $request->file('document')->store("services/{$site->slug}/documents", 'public');
         }
 
         $service = Service::create([
@@ -170,7 +170,7 @@ class AdminServiceController extends Controller
             'features' => $validated['features'] ?? null,
             'price' => $validated['price'] ?? null,
             'price_note' => $validated['price_note'] ?? null,
-            'pricing_file_path' => $pricingPath,
+            'document_path' => $documentPath,
             'thumbnail_path' => $thumbnailPath,
             'icon_path' => $iconPath,
             'images' => $images ?: null,
@@ -211,8 +211,8 @@ class AdminServiceController extends Controller
             'features' => ['nullable', 'array'],
             'price' => ['nullable', 'integer', 'min:0'],
             'price_note' => ['nullable', 'string', 'max:30'],
-            'pricing_file' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
-            'remove_pricing_file' => ['boolean'],
+            'document' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,csv,txt', 'max:10240'],
+            'remove_document' => ['boolean'],
             'is_featured' => ['boolean'],
             'is_active' => ['boolean'],
             'order' => ['integer'],
@@ -244,12 +244,12 @@ class AdminServiceController extends Controller
             unset($validated['images']);
         }
 
-        if ($request->hasFile('pricing_file')) {
-            $validated['pricing_file_path'] = $request->file('pricing_file')->store("services/{$site->slug}/pricing", 'public');
-        } elseif ($request->boolean('remove_pricing_file')) {
-            $validated['pricing_file_path'] = null;
+        if ($request->hasFile('document')) {
+            $validated['document_path'] = $request->file('document')->store("services/{$site->slug}/documents", 'public');
+        } elseif ($request->boolean('remove_document')) {
+            $validated['document_path'] = null;
         }
-        unset($validated['pricing_file'], $validated['remove_pricing_file']);
+        unset($validated['document'], $validated['remove_document']);
 
         $service->update($validated);
 

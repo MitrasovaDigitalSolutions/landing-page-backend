@@ -384,3 +384,21 @@ Tugas landing:
 1. Di route `/[slug]`, jika `page.is_redirect` -> `redirect(page.redirect_url)` sebelum render.
 2. Nav/footer: item redirect boleh langsung memakai `href = redirect_url` (opsional; kalau tetap `/{slug}` juga jalan lewat langkah 1).
 3. Sitemap: exclude halaman `is_redirect`.
+---
+
+## 18. Dokumen lampiran produk
+
+Produk/layanan bisa punya satu dokumen lampiran (pricing guide, katalog, proposal). Format umum didukung: `pdf, doc, docx, xls, xlsx, ppt, pptx, csv, txt` (maks 10 MB).
+
+Field:
+
+- `document_path` (path storage)
+- `document_url` (URL absolut, siap untuk tombol download)
+
+Cara pakai admin:
+
+- Upload/ganti: `POST/PUT /api/v1/admin/services/{id}` multipart dengan `document` (file).
+- Hapus: `PUT /api/v1/admin/services/{id}` dengan `{"remove_document": true}`.
+- Respons service selalu menyertakan `document_path` + `document_url` (null bila kosong).
+
+Tugas landing: tampilkan tombol "Download dokumen" bila `document_url` tidak null, gunakan atribut `download`.

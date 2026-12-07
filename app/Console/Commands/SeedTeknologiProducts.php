@@ -164,7 +164,7 @@ class SeedTeknologiProducts extends Command
     {
         $files = ['kasir.png', 'dashboard.png', 'kas-bank.png', 'neraca.png'];
         $images = array_values(array_filter(array_map(fn (string $file) => $this->copyAsset($file), $files)));
-        $pricing = $this->copyAsset('pricing-guide.pdf', 'services/teknologi/pricing/mitra-pos-pricing-guide.pdf');
+        $document = $this->copyAsset('pricing-guide.pdf', 'services/teknologi/documents/mitra-pos-pricing-guide.pdf');
 
         Service::updateOrCreate(
             ['site_id' => $site->id, 'slug' => 'mitra-pos'],
@@ -185,7 +185,7 @@ class SeedTeknologiProducts extends Command
                 ],
                 'price' => 40000,
                 'price_note' => '/bulan (mulai dari)',
-                'pricing_file_path' => $pricing,
+                'document_path' => $document,
                 'thumbnail_path' => $images[0] ?? null,
                 'images' => $images ?: null,
                 'is_featured' => true,
