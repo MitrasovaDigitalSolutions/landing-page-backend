@@ -12,16 +12,17 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Isi 1 produk "Mitra POS" untuk tenant "teknologi".
- * Idempotent; hanya menyentuh site teknologi. Tidak menghapus konten lain.
- * Tipe dummy kosong bawaan seeder (web-mobile-development, erp-crm) dihapus
- * karena tidak punya layanan — whitelist ketat, bukan delete massal.
+ * Isi konten digital untuk tenant "teknologi" sesuai model CMS:
+ * - 1 tipe layanan "Solusi Digital" berisi 2 layanan: Mitra POS & Landing Page
+ * - halaman home (hero/about/featured), produk (hero/cta), profil (hero/sejarah/visi-misi/values)
+ * - section key mengikuti renderer, payload mengikuti schema section_types
+ * Idempotent, hanya site teknologi, tanpa menghapus konten lain.
  */
 class SeedTeknologiProducts extends Command
 {
     protected $signature = 'cms:seed-teknologi-products';
 
-    protected $description = 'Isi produk Mitra POS (1 produk, 1 tipe) untuk tenant teknologi';
+    protected $description = 'Isi konten Mitra Sejati Digital Solutions (2 layanan + halaman) untuk tenant teknologi';
 
     private const ASSET_DIR = 'seeders/assets/teknologi';
 
@@ -37,52 +38,129 @@ class SeedTeknologiProducts extends Command
 
         $site->update(['name' => 'Mitra Sejati Digital Solutions']);
 
-        $this->seedSettings($site);
-        $this->seedHomeContent($site);
+        SiteSetting::updateOrCreate(
+            ['site_id' => $site->id, 'group' => 'general', 'key' => 'site_title'],
+            ['value' => 'Mitra Sejati Digital Solutions']
+        );
+
         $this->removeLegacyDummyContent($site);
         $this->removeEmptyLegacyTypes($site);
 
         $type = $this->seedType($site);
-        $this->seedProduct($site, $type);
+        $this->seedServices($site, $type);
+
+        $this->seedHome($site);
         $this->seedProdukPage($site);
         $this->seedProfilPage($site);
 
-        $this->info('Produk Mitra POS siap: 1 tipe, 1 layanan.');
+        $this->info('Konten MSDS siap: 1 tipe, 2 layanan, 3 halaman.');
 
         return self::SUCCESS;
     }
 
-    private function seedSettings(Site $site): void
+    /** Hapus 3 layanan dummy bawaan seeder hanya jika masih di tipe legacy. */
+    private function removeLegacyDummyContent(Site $site): void
     {
-        $settings = [
-            ['general', 'site_title', 'Mitra Sejati Digital Solutions'],
-            ['general', 'tagline', 'Solusi Terintegrasi Bisnis Ritel & F&B'],
-            ['general', 'meta_keywords', 'mitra pos, point of sales, kasir, inventori, akuntansi, ritel, fnb'],
-            ['services', 'layout', 'carousel'],
-            ['legal', 'copyright', '© 2026 Mitra Sejati Digital Solutions. Seluruh hak cipta dilindungi.'],
-            ['seo', 'meta_title', 'Mitra POS — Solusi Terintegrasi Bisnis Ritel & F&B'],
-            ['seo', 'meta_description', 'Mitra POS: kasir cepat, inventori, akuntansi, dan modul bisnis modular untuk ritel & F&B.'],
-        ];
-
-        foreach ($settings as [$group, $key, $value]) {
-            SiteSetting::updateOrCreate(
-                ['site_id' => $site->id, 'group' => $group, 'key' => $key],
-                ['value' => $value]
-            );
-        }
+        Service::where('site_id', $site->id)
+            ->whereIn('slug', ['custom-web-app-saas', 'mobile-app-android-ios', 'enterprise-resource-planning'])
+            ->whereHas('serviceType', fn ($q) => $q->whereIn('slug', ['web-mobile-development', 'erp-crm']))
+            ->delete();
     }
 
-    /** Konten beranda (hero + about) dengan foto tech/team open-source. */
-    private function seedHomeContent(Site $site): void
+    private function removeEmptyLegacyTypes(Site $site): void
     {
+        ServiceType::where('site_id', $site->id)
+            ->whereIn('slug', ['web-mobile-development', 'erp-crm'])
+            ->whereDoesntHave('services')
+            ->delete();
+    }
+
+    private function seedType(Site $site): ServiceType
+    {
+        return ServiceType::updateOrCreate(
+            ['site_id' => $site->id, 'slug' => 'solusi-digital'],
+            [
+                'name' => 'Solusi Digital',
+                'description' => 'Produk dan layanan digital untuk operasional bisnis: POS, landing page, dan sistem pendukungnya.',
+                'icon' => 'layers',
+                'order' => 0,
+            ]
+        );
+    }
+
+    private function seedServices(Site $site, ServiceType $type): void
+    {
+        $posImages = array_values(array_filter(array_map(
+            fn (string $file) => $this->copyAsset($file),
+            ['kasir.png', 'dashboard.png', 'kas-bank.png', 'neraca.png']
+        )));
+
+        Service::updateOrCreate(
+            ['site_id' => $site->id, 'slug' => 'mitra-pos'],
+            [
+                'service_type_id' => $type->id,
+                'name' => 'Mitra POS',
+                'short_desc' => 'Kasir cepat, stok akurat, laporan realtime — satu sistem untuk ritel & F&B yang tumbuh bersama bisnis Anda.',
+                'body' => "Mitra POS menyatukan kasir, inventori, pembelian, dan laporan keuangan dalam satu aplikasi yang ringan dipakai siapa saja di toko.\n"
+                    . "Mulai Rp 40.000/bulan untuk lisensi pokok: transaksi kasir, scan barcode, cetak struk, dan katalog produk realtime sudah termasuk.\n"
+                    . "Pilih paket siap pakai: Ritel Modern, Kafe & Kuliner, Multi-Store & Cabang, atau Ultimate (11 modul lengkap). Semua tersedia skema tahunan dengan hemat 2 bulan.",
+                'features' => [
+                    'Transaksi cepat: scan barcode, bayar, cetak struk',
+                    'Stok akurat realtime dan margin tiap produk',
+                    'Laporan penjualan, laba, dan valuasi stok',
+                    '11 modul modular: akuntansi, hutang-piutang, member, BOM, multi-cabang',
+                    'Cloud aman dengan backup harian otomatis',
+                ],
+                'price' => 40000,
+                'price_note' => '/bulan (mulai dari)',
+                'thumbnail_path' => $posImages[0] ?? null,
+                'images' => $posImages ?: null,
+                'is_featured' => true,
+                'is_active' => true,
+                'order' => 0,
+            ]
+        );
+
+        Service::updateOrCreate(
+            ['site_id' => $site->id, 'slug' => 'landing-page'],
+            [
+                'service_type_id' => $type->id,
+                'name' => 'Landing Page',
+                'short_desc' => 'Landing page profesional untuk profil bisnis, kampanye, dan katalog produk.',
+                'body' => "Landing page dirancang untuk memperkenalkan bisnis, mempromosikan layanan, dan menangkap leads.\n"
+                    . "Lingkup menyesuaikan kebutuhan: desain custom, responsif, SEO dasar, dan integrasi konten.\n"
+                    . "Hubungi admin untuk penawaran dan estimasi pengerjaan.",
+                'features' => [
+                    'Desain custom sesuai identitas brand',
+                    'Responsif di mobile dan desktop',
+                    'SEO dasar dan performa halaman',
+                    'Integrasi konten dan formulir kontak',
+                ],
+                'price' => null,
+                'price_note' => null,
+                'thumbnail_path' => null,
+                'images' => null,
+                'is_featured' => false,
+                'is_active' => true,
+                'order' => 1,
+            ]
+        );
+    }
+
+    private function seedHome(Site $site): void
+    {
+        $page = Page::firstOrCreate(
+            ['site_id' => $site->id, 'slug' => 'home'],
+            [
+                'title' => 'Beranda',
+                'meta_title' => 'Mitra Sejati Digital Solutions',
+                'meta_desc' => 'Mitra POS dan layanan digital untuk bisnis ritel & F&B.',
+                'is_active' => true,
+            ]
+        );
+
         $heroImage = $this->copyAsset('hero-tech.jpg', 'banners/teknologi-hero.jpg');
         $aboutImage = $this->copyAsset('about-team.jpg', 'banners/teknologi-about.jpg');
-
-        $page = Page::where('site_id', $site->id)->where('slug', 'home')->first();
-
-        if (! $page) {
-            return;
-        }
 
         PageSection::updateOrCreate(
             ['page_id' => $page->id, 'key' => 'hero'],
@@ -119,78 +197,15 @@ class SeedTeknologiProducts extends Command
                 'is_active' => true,
             ]
         );
-    }
 
-    /**
-     * Hapus layanan dummy bawaan seeder untuk tenant teknologi (whitelist slug + tipe legacy).
-     * Hanya 3 slug yang dikenal dari DatabaseSeeder; konten lain tidak disentuh.
-     */
-    private function removeLegacyDummyContent(Site $site): void
-    {
-        Service::where('site_id', $site->id)
-            ->whereIn('slug', ['custom-web-app-saas', 'mobile-app-android-ios', 'enterprise-resource-planning'])
-            ->whereHas('serviceType', fn ($q) => $q->whereIn('slug', ['web-mobile-development', 'erp-crm']))
-            ->delete();
-    }
-
-    /** Hapus 2 tipe dummy bawaan seeder hanya bila kosong (tanpa layanan). */
-    private function removeEmptyLegacyTypes(Site $site): void
-    {
-        $legacy = ServiceType::where('site_id', $site->id)
-            ->whereIn('slug', ['web-mobile-development', 'erp-crm'])
-            ->get();
-
-        foreach ($legacy as $type) {
-            if (! $type->services()->exists()) {
-                $type->delete();
-            }
-        }
-    }
-
-    private function seedType(Site $site): ServiceType
-    {
-        return ServiceType::updateOrCreate(
-            ['site_id' => $site->id, 'slug' => 'mitra-pos'],
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'featured'],
             [
-                'name' => 'Mitra POS',
-                'description' => 'Point of Sales & Modular Add-on untuk bisnis ritel dan F&B.',
-                'icon' => 'store',
-                'order' => 0,
-            ]
-        );
-    }
-
-    private function seedProduct(Site $site, ServiceType $type): void
-    {
-        $files = ['kasir.png', 'dashboard.png', 'kas-bank.png', 'neraca.png'];
-        $images = array_values(array_filter(array_map(fn (string $file) => $this->copyAsset($file), $files)));
-        $document = $this->copyAsset('pricing-guide.pdf', 'services/teknologi/documents/mitra-pos-pricing-guide.pdf');
-
-        Service::updateOrCreate(
-            ['site_id' => $site->id, 'slug' => 'mitra-pos'],
-            [
-                'service_type_id' => $type->id,
-                'name' => 'Mitra POS',
-                'short_desc' => 'Kasir cepat, stok akurat, laporan realtime — satu sistem untuk ritel & F&B yang tumbuh bersama bisnis Anda.',
-                'body' => "Mitra POS menyatukan kasir, inventori, pembelian, dan laporan keuangan dalam satu aplikasi yang ringan dipakai siapa saja di toko.\n"
-                    . "Mulai Rp 40.000/bulan untuk lisensi pokok: transaksi kasir, scan barcode, cetak struk, dan katalog produk realtime sudah termasuk.\n"
-                    . "Butuh lebih? Pilih paket siap pakai: Ritel Modern Rp 160.000/bln, Kafe & Kuliner Rp 180.000/bln, Multi-Store & Cabang Rp 300.000/bln, atau Ultimate (11 modul lengkap) Rp 510.000/bln.\n"
-                    . "Semua paket tersedia skema tahunan dengan hemat 2 bulan. Data tersimpan aman di cloud dengan backup harian otomatis.",
-                'features' => [
-                    'Transaksi cepat: scan barcode, bayar, cetak struk — tanpa antre panjang',
-                    'Stok akurat realtime: tahu barang laku, stok tipis, dan margin tiap produk',
-                    'Laporan siap dibaca: laba kotor/bersih, tren penjualan, dan valuasi stok',
-                    '11 modul modular: akuntansi, hutang-piutang, member, BOM, multi-cabang, dan lainnya',
-                    'Cloud aman: backup harian otomatis, akses 24/7 dari mana saja',
-                ],
-                'price' => 40000,
-                'price_note' => '/bulan (mulai dari)',
-                'document_path' => $document,
-                'thumbnail_path' => $images[0] ?? null,
-                'images' => $images ?: null,
-                'is_featured' => true,
+                'title' => 'Produk & Solusi',
+                'subtitle' => 'Pilih yang paling sesuai dengan tahap bisnis Anda.',
+                'payload' => ['badge' => 'Produk Unggulan'],
+                'order' => 3,
                 'is_active' => true,
-                'order' => 0,
             ]
         );
     }
@@ -202,24 +217,35 @@ class SeedTeknologiProducts extends Command
             [
                 'title' => 'Produk & Solusi',
                 'meta_title' => 'Produk & Solusi | Mitra Sejati Digital Solutions',
-                'meta_desc' => 'Mitra POS: sistem kasir, inventori, dan modul bisnis modular untuk ritel & F&B.',
+                'meta_desc' => 'Mitra POS dan Landing Page untuk kebutuhan digital bisnis Anda.',
                 'is_active' => true,
             ]
         );
 
-        if ($page->sections()->where('key', 'hero')->exists()) {
-            return;
-        }
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'hero'],
+            [
+                'title' => 'Produk & Solusi Digital',
+                'subtitle' => 'Mitra Sejati Digital Solutions',
+                'body' => 'Pilih solusi yang paling sesuai dengan tahap bisnis Anda. Setiap produk bisa dikonsultasikan sebelum implementasi.',
+                'order' => 0,
+                'is_active' => true,
+            ]
+        );
 
-        PageSection::create([
-            'page_id' => $page->id,
-            'key' => 'hero',
-            'title' => 'Mitra POS',
-            'subtitle' => 'Point of Sales & Modular Add-on',
-            'body' => 'Fondasi utama sistem POS yang mencakup manajemen kasir cepat & inventori dasar. Tambahkan modul atau pilih paket sesuai skala bisnis Anda.',
-            'order' => 0,
-            'is_active' => true,
-        ]);
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'cta'],
+            [
+                'title' => 'Butuh bantuan memilih?',
+                'body' => 'Ceritakan kebutuhan bisnis Anda, kami bantu petakan solusi dan estimasi biayanya.',
+                'payload' => [
+                    'button_label' => 'Konsultasi via WhatsApp',
+                    'button_url' => 'https://wa.me/6281234567803',
+                ],
+                'order' => 1,
+                'is_active' => true,
+            ]
+        );
     }
 
     private function seedProfilPage(Site $site): void
@@ -234,31 +260,66 @@ class SeedTeknologiProducts extends Command
             ]
         );
 
+        $image = $this->copyAsset('about-team.jpg', 'banners/teknologi-profil.jpg');
+
         PageSection::updateOrCreate(
             ['page_id' => $page->id, 'key' => 'hero'],
             [
                 'title' => 'Teknologi yang Lahir dari Operasional Nyata',
                 'subtitle' => 'Tentang Mitra Sejati Digital Solutions',
                 'body' => 'Kami membangun perangkat digital yang dipakai bisnis setiap hari — dari kasir dan inventori sampai aplikasi custom.',
+                'payload' => [
+                    'badge' => 'Tentang Kami',
+                    'image_path' => $image,
+                    'image_label' => 'Tim Mitra Sejati Digital Solutions',
+                ],
                 'order' => 0,
                 'is_active' => true,
             ]
         );
 
         PageSection::updateOrCreate(
-            ['page_id' => $page->id, 'key' => 'about'],
+            ['page_id' => $page->id, 'key' => 'sejarah'],
             [
-                'title' => 'Bukan Sekadar Vendor Software',
-                'subtitle' => 'Bagian dari ekosistem Mitra Sejati',
-                'body' => 'Mitra Sejati Digital Solutions adalah pilar teknologi grup Mitra Sejati. Kami membangun dan merawat sistem yang dipakai unit bisnis sendiri — ritel, logistik, percetakan, hingga jasa — lalu membuka pengalaman itu untuk bisnis lain. Prinsip kami sederhana: sistem harus cepat dipakai, jujur datanya, dan mudah dirawat.',
+                'title' => 'Dari Kebutuhan Sendiri ke Solusi Bersama',
+                'body' => "Mitra Sejati Digital Solutions tumbuh dari kebutuhan operasional unit bisnis Mitra Sejati: mencatat transaksi, mengontrol stok, dan membaca laporan tanpa menambah kerumitan.\n"
+                    . "Dari pengalaman itu kami membangun Mitra POS — sistem yang lahir dari lapangan, bukan dari teori. Pendekatan yang sama kami pakai untuk membangun landing page dan aplikasi bisnis: praktis, cepat dipakai, dan mudah dirawat.",
+                'order' => 1,
+                'is_active' => true,
+            ]
+        );
+
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'visi-misi'],
+            [
+                'title' => 'Visi & Misi',
                 'payload' => [
-                    'stats' => [
-                        ['label' => 'Modul Add-on', 'value' => '11'],
-                        ['label' => 'Unit Bisnis', 'value' => '6'],
-                        ['label' => 'Backup Data', 'value' => 'Harian'],
+                    'visi' => 'Menjadi mitra teknologi yang membantu bisnis lokal tumbuh melalui sistem yang sederhana, andal, dan terjangkau.',
+                    'misi' => [
+                        ['title' => 'Solusi dari Masalah Nyata', 'desc' => 'Membangun produk berdasarkan kebutuhan operasional sehari-hari, bukan fitur yang tidak terpakai.'],
+                        ['title' => 'Teknologi yang Mudah Dipakai', 'desc' => 'Mendesain alur kerja yang cepat dipelajari agar tim di lapangan tidak butuh pelatihan panjang.'],
+                        ['title' => 'Tumbuh Bersama Klien', 'desc' => 'Mendampingi implementasi dan pengembangan lanjutan sesuai pertumbuhan bisnis.'],
                     ],
                 ],
-                'order' => 1,
+                'order' => 2,
+                'is_active' => true,
+            ]
+        );
+
+        PageSection::updateOrCreate(
+            ['page_id' => $page->id, 'key' => 'values'],
+            [
+                'title' => 'Nilai yang Kami Pegang',
+                'payload' => [
+                    'badge' => 'Cara Kami Bekerja',
+                    'items' => [
+                        ['title' => 'Jujur dengan Batasan', 'description' => 'Kami sampaikan apa yang bisa dan belum bisa dikerjakan, termasuk estimasi dan risikonya.'],
+                        ['title' => 'Sederhana Itu Mahal', 'description' => 'Solusi yang dipakai harus mudah, bukan sekadar banyak fitur.'],
+                        ['title' => 'Dipelihara, Bukan Ditinggal', 'description' => 'Sistem yang baik perlu perawatan; kami menyiapkan jalur pembaruan sejak awal.'],
+                        ['title' => 'Dampak ke Operasional', 'description' => 'Keberhasilan diukur dari pekerjaan yang lebih cepat dan keputusan yang lebih baik.'],
+                    ],
+                ],
+                'order' => 3,
                 'is_active' => true,
             ]
         );

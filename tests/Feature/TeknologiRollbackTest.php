@@ -40,8 +40,8 @@ class TeknologiRollbackTest extends TestCase
         $this->assertSame($kspTypes, ServiceType::where('site_id', $ksp->id)->count());
 
         $this->assertSame('Mitra Sejati Digital Solution', $site->name);
-        $this->assertSame(0, Service::where('site_id', $site->id)->where('slug', 'mitra-pos')->count());
-        $this->assertSame(0, ServiceType::where('site_id', $site->id)->where('slug', 'mitra-pos')->count());
+        $this->assertSame(0, Service::where('site_id', $site->id)->count());
+        $this->assertSame(0, ServiceType::where('site_id', $site->id)->where('slug', 'solusi-digital')->count());
         $this->assertSame(0, Page::where('site_id', $site->id)->whereIn('slug', ['produk', 'profil'])->count());
 
         $this->assertSame(2, ServiceType::where('site_id', $site->id)->count());
@@ -53,6 +53,7 @@ class TeknologiRollbackTest extends TestCase
             'Transformasi Digital Cerdas: Web, Mobile Apps, dan Sistem Enterprise',
             $home->sections()->where('key', 'hero')->value('title')
         );
+        $this->assertFalse($home->sections()->where('key', 'featured')->exists());
 
         $this->assertSame(
             'Mitrasova Digital Solutions',

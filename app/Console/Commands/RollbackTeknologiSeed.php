@@ -31,21 +31,21 @@ class RollbackTeknologiSeed extends Command
             return self::FAILURE;
         }
 
-        $services = Service::where('site_id', $site->id)->where('slug', 'mitra-pos')->count();
-        $types = ServiceType::where('site_id', $site->id)->where('slug', 'mitra-pos')->count();
+        $services = Service::where('site_id', $site->id)->whereIn('slug', ['mitra-pos', 'landing-page'])->count();
+        $types = ServiceType::where('site_id', $site->id)->where('slug', 'solusi-digital')->count();
         $pages = Page::where('site_id', $site->id)->whereIn('slug', ['produk', 'profil'])->count();
 
         $files = [
             'banners/teknologi-hero.jpg',
             'banners/teknologi-about.jpg',
+            'banners/teknologi-profil.jpg',
             'banners/teknologi-hero.png',
             'banners/teknologi-about.png',
             'services/teknologi/mitra-pos/kasir.png',
             'services/teknologi/mitra-pos/dashboard.png',
             'services/teknologi/mitra-pos/kas-bank.png',
             'services/teknologi/mitra-pos/neraca.png',
-            'services/teknologi/documents/mitra-pos-pricing-guide.pdf',
-            'services/teknologi/pricing/mitra-pos-pricing-guide.pdf',
+            
         ];
 
         $this->line("services={$services} types={$types} pages={$pages} files=" . count($files));
@@ -54,8 +54,8 @@ class RollbackTeknologiSeed extends Command
             return self::SUCCESS;
         }
 
-        Service::where('site_id', $site->id)->where('slug', 'mitra-pos')->delete();
-        ServiceType::where('site_id', $site->id)->where('slug', 'mitra-pos')->delete();
+        Service::where('site_id', $site->id)->whereIn('slug', ['mitra-pos', 'landing-page'])->delete();
+        ServiceType::where('site_id', $site->id)->where('slug', 'solusi-digital')->delete();
         Page::where('site_id', $site->id)->whereIn('slug', ['produk', 'profil'])->delete();
 
         foreach ($files as $path) {
@@ -66,26 +66,16 @@ class RollbackTeknologiSeed extends Command
 
         $site->update(['name' => 'Mitra Sejati Digital Solution']);
 
-        $settings = [
-            ['general', 'site_title', 'Mitrasova Digital Solutions'],
-            ['general', 'tagline', 'Transformasi Digital Cerdas: Web, Mobile Apps, dan Sistem Enterprise'],
-            ['general', 'meta_keywords', 'mitrasova, teknologi, layanan profesional'],
-            ['services', 'layout', 'accordion'],
-            ['legal', 'copyright', null],
-            ['seo', 'meta_title', null],
-            ['seo', 'meta_description', null],
-        ];
-
-        foreach ($settings as [$group, $key, $value]) {
-            SiteSetting::updateOrCreate(
-                ['site_id' => $site->id, 'group' => $group, 'key' => $key],
-                ['value' => $value]
-            );
-        }
+        SiteSetting::updateOrCreate(
+            ['site_id' => $site->id, 'group' => 'general', 'key' => 'site_title'],
+            ['value' => 'Mitrasova Digital Solutions']
+        );
 
         $home = Page::where('site_id', $site->id)->where('slug', 'home')->first();
 
         if ($home) {
+            PageSection::where('page_id', $home->id)->where('key', 'featured')->delete();
+
             PageSection::updateOrCreate(
                 ['page_id' => $home->id, 'key' => 'hero'],
                 [
