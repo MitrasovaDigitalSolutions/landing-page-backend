@@ -4636,6 +4636,79 @@
             }
         },
         "/api/v1/admin/media": {
+            "post": {
+                "tags": [
+                    "Admin - Media"
+                ],
+                "summary": "Upload gambar langsung ke galeri media",
+                "description": "Multipart: file (jpg/jpeg/png/webp/gif/svg, maks 10MB) + dir opsional. Folder wajib di bawah <root>/<slug-site>; default media/<slug>.",
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "X-Site-Key",
+                        "in": "header",
+                        "required": true,
+                        "description": "Tenant API key (mis. key-ksp-12345) atau slug site (mis. ksp).",
+                        "schema": {
+                            "type": "string",
+                            "example": "key-ksp-12345"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Maks 10MB (jpg, png, webp, gif, svg)"
+                                    },
+                                    "dir": {
+                                        "type": "string",
+                                        "example": "sections/ksp",
+                                        "description": "Folder tujuan; harus milik site aktif."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Gambar tersimpan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaUploadResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/MissingSiteKey"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                }
+            },
             "get": {
                 "tags": [
                     "Admin - Media"
@@ -6275,6 +6348,41 @@
                             "unused": {
                                 "type": "integer",
                                 "example": 6
+                            }
+                        }
+                    }
+                }
+            },
+            "MediaUploadResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Gambar berhasil diunggah."
+                    },
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "path": {
+                                "type": "string",
+                                "example": "sections/ksp/AbC123.jpg"
+                            },
+                            "url": {
+                                "type": "string",
+                                "format": "uri",
+                                "example": "https://api.kspmitrasejatipersada.com/storage/sections/ksp/AbC123.jpg?v=1796000000"
+                            },
+                            "size": {
+                                "type": "integer",
+                                "example": 245760
+                            },
+                            "modified_at": {
+                                "type": "string",
+                                "format": "date-time"
                             }
                         }
                     }

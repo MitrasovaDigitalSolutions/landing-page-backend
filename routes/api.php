@@ -160,6 +160,7 @@ Route::prefix('v1')->group(function () {
 
         // Media Library (gambar + dipakai di mana)
         Route::get('/media', [AdminMediaController::class, 'index']);
+        Route::post('/media', [AdminMediaController::class, 'store']);
         Route::post('/media/replace', [AdminMediaController::class, 'replace']);
         Route::delete('/media', [AdminMediaController::class, 'destroy']);
 

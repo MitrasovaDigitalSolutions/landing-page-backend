@@ -231,11 +231,12 @@ Juga: `services-preview.tsx` saat ini tidak diimpor di mana pun — aman dihapus
 
 ## 11. Media gallery (gambar di storage)
 
-Backend sudah menyediakan 3 endpoint admin (sudah live):
+Backend sudah menyediakan 4 endpoint admin (sudah live):
 
 | Method | Path | Fungsi |
 |---|---|---|
 | `GET` | `/api/v1/admin/media` | daftar gambar + dipakai di mana |
+| `POST` | `/api/v1/admin/media` | upload gambar baru (multipart: `file`, `dir` opsional) |
 | `POST` | `/api/v1/admin/media/replace` | ganti gambar: simpan path baru + update referensi konten (multipart: `path`, `file`) |
 | `DELETE` | `/api/v1/admin/media` | hapus file (JSON: `path`, `force`) |
 

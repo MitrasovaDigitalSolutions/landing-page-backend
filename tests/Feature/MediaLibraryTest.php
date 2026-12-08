@@ -30,6 +30,7 @@ class MediaLibraryTest extends TestCase
         return [
             'Authorization' => 'Bearer ' . $token,
             'X-Site-Key' => 'ksp',
+            'Accept' => 'application/json',
         ];
     }
 
@@ -132,6 +133,45 @@ class MediaLibraryTest extends TestCase
             ->assertStatus(403);
 
         Storage::disk('public')->assertExists('services/konveksi/other.jpg');
+    }
+
+    public function test_upload_stores_image_in_site_scoped_folder(): void
+    {
+        $res = $this->withHeaders($this->headers())->post('/api/v1/admin/media', [
+            'file' => UploadedFile::fake()->image('foto.jpg'),
+            'dir' => 'sections/ksp',
+        ])->assertStatus(201)->assertJsonPath('success', true);
+
+        $path = $res->json('data.path');
+        $this->assertStringStartsWith('sections/ksp/', $path);
+        Storage::disk('public')->assertExists($path);
+        $this->assertNotNull($res->json('data.url'));
+        $this->assertGreaterThan(0, $res->json('data.size'));
+
+        $default = $this->withHeaders($this->headers())->post('/api/v1/admin/media', [
+            'file' => UploadedFile::fake()->image('tanpa-dir.png'),
+        ])->assertStatus(201);
+
+        $this->assertStringStartsWith('media/ksp/', $default->json('data.path'));
+    }
+
+    public function test_upload_rejects_other_site_folder_and_non_image(): void
+    {
+        $this->withHeaders($this->headers())->post('/api/v1/admin/media', [
+            'file' => UploadedFile::fake()->image('x.jpg'),
+            'dir' => 'sections/konveksi',
+        ])->assertStatus(403);
+
+        $this->withHeaders($this->headers())->post('/api/v1/admin/media', [
+            'file' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
+            'dir' => 'sections/ksp',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['file']);
+
+        $this->withHeaders($this->headers())->post('/api/v1/admin/media', [
+            'file' => UploadedFile::fake()->image('y.jpg'),
+            'dir' => 'tempat-aneh/ksp',
+        ])->assertStatus(422);
     }
 
     public function test_media_rejects_path_traversal(): void

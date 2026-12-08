@@ -53,6 +53,49 @@ class AdminMediaController extends Controller
     }
 
     /**
+     * Upload gambar langsung ke galeri media site aktif.
+     * Body multipart: file (wajib), dir (opsional, mis. "sections/ksp").
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $site = app('current_site');
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,gif,svg', 'max:10240'],
+            'dir' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/'],
+        ]);
+
+        $dir = trim($validated['dir'] ?? 'media', '/');
+        $root = explode('/', $dir)[0];
+
+        if (str_contains($dir, '..') || (! in_array($root, MediaLibrary::SITE_DIRS, true) && $root !== 'media')) {
+            return $this->error('Folder tidak diizinkan.', 422);
+        }
+
+        // Folder wajib di bawah <root>/<slug-site> agar tidak bisa menulis ke tenant lain.
+        if ($dir === $root) {
+            $dir .= '/' . $site->slug;
+        } elseif ($dir !== "{$root}/{$site->slug}" && ! str_starts_with($dir, "{$root}/{$site->slug}/")) {
+            return $this->error('Folder bukan milik site ini.', 403);
+        }
+
+        $path = $request->file('file')->store($dir, 'public');
+        $disk = Storage::disk('public');
+        $mtime = $disk->lastModified($path);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Gambar berhasil diunggah.',
+            'data' => [
+                'path' => $path,
+                'url' => url('storage/' . $path) . '?v=' . $mtime,
+                'size' => $disk->size($path),
+                'modified_at' => date(DATE_ATOM, $mtime),
+            ],
+        ], 201);
+    }
+
+    /**
      * Ganti isi file di path yang sama supaya semua referensi konten ikut berubah.
      */
     public function replace(Request $request): JsonResponse

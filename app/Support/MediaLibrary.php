@@ -22,7 +22,7 @@ class MediaLibrary
 {
     private const IMAGE_EXT = 'jpe?g|png|webp|gif|svg';
 
-    private const SITE_DIRS = [
+    public const SITE_DIRS = [
         'services', 'branches', 'business-units', 'hero', 'career',
         'partners', 'portfolios', 'sections', 'testimonials', 'articles', 'pages',
     ];
